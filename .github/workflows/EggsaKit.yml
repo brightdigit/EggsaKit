@@ -85,6 +85,8 @@ jobs:
 
   # Windows and Android — only for PRs into main or semver branches, like the
   # full Apple platform matrix. Swift 6.4 only: the manifest needs 6.4 tools.
+  # swift.org names releases with a patch number (6.4.3, never plain 6.4), so
+  # a bare "6.4" here builds a download URL that 404s.
   build-windows:
     name: Build on Windows
     needs: configure
@@ -97,8 +99,8 @@ jobs:
       - uses: brightdigit/swift-build@v1
         id: build
         with:
-          windows-swift-version: swift-6.4-release
-          windows-swift-build: 6.4-RELEASE
+          windows-swift-version: swift-6.4.3-release
+          windows-swift-build: 6.4.3-RELEASE
 
   build-android:
     name: Build on Android
@@ -123,7 +125,7 @@ jobs:
         id: build
         with:
           type: android
-          android-swift-version: "6.4"
+          android-swift-version: "6.4.3"
           android-api-level: 34
 
   # Minimal macOS builds — always run (SPM + iOS)
