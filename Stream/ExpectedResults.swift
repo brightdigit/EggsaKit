@@ -10,6 +10,32 @@ import Testing
 
 @testable import EggsaKit
 
+// MARK: - Step 1: Rational
+//
+// Two edge cases CodeRabbit raised on the prep PR (#1); worth knowing about
+// when writing Rational live, fine to leave as known gaps.
+
+@Test("2/4 reduces to 1/2")
+func rationalReduces() {
+  #expect(Rational(2, 4) == Rational(1, 2))
+  #expect(Rational(1, -2) == Rational(-1, 2))
+  #expect(Rational(1, 3) + Rational(1, 6) == Rational(1, 2))
+}
+
+@Test("comparing large fractions doesn't overflow")
+func rationalComparesLargeValues() {
+  // Naive cross-multiplication traps: Int.max * 2 overflows.
+  let large = Rational(Int.max, 2)
+  #expect(!(large < large))
+}
+
+@Test("Int.min boundary pairs that have representable results")
+func rationalIntMinBoundaries() {
+  // gcd(Int.min, Int.min) is 2^63, which doesn't fit in Int.
+  #expect(Rational(0, Int.min) == Rational(0))
+  #expect(Rational(Int.min, Int.min) == Rational(1))
+}
+
 // MARK: - Step 2: Atom, with the smart constructor that pulls out squares
 
 @Test("√8 == 2·√2")
