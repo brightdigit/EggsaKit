@@ -1,0 +1,179 @@
+name: EggsaKit
+# Pull requests only: a push to a PR branch already triggers `pull_request`,
+# so a `push` trigger would run every commit twice.
+on:
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+      - '.github/ISSUE_TEMPLATE/**'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+env:
+  PACKAGE_NAME: EggsaKit
+
+jobs:
+  configure:
+    name: Configure Matrix
+    runs-on: ubuntu-latest
+    outputs:
+      full-matrix: ${{ steps.check.outputs.full }}
+      ubuntu-os: ${{ steps.matrix.outputs.ubuntu-os }}
+      ubuntu-swift: ${{ steps.matrix.outputs.ubuntu-swift }}
+    steps:
+      - id: check
+        name: Determine matrix scope
+        run: |
+          FULL=false
+          BASE_REF="${{ github.base_ref }}"
+
+          # Full matrix for PRs into main or a semver branch (v1.0.0, 1.2.3-alpha.1, …)
+          if [[ "$BASE_REF" == "main" || "$BASE_REF" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+            FULL=true
+          fi
+
+          echo "full=$FULL" >> "$GITHUB_OUTPUT"
+          echo "Full matrix: $FULL (base_ref=$BASE_REF)"
+
+      - id: matrix
+        name: Build matrix values
+        run: |
+          # Package.swift declares swift-tools-version: 6.0, so the full matrix
+          # covers the oldest supported toolchain as well as the current one.
+          if [[ "${{ steps.check.outputs.full }}" == "true" ]]; then
+            echo 'ubuntu-os=["noble","jammy"]' >> "$GITHUB_OUTPUT"
+            echo 'ubuntu-swift=[{"version":"6.0"},{"version":"6.4"}]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'ubuntu-os=["noble"]' >> "$GITHUB_OUTPUT"
+            echo 'ubuntu-swift=[{"version":"6.4"}]' >> "$GITHUB_OUTPUT"
+          fi
+
+  build-ubuntu:
+    name: Build on Ubuntu
+    needs: configure
+    runs-on: ubuntu-latest
+    # A release lane uses swift:<version>-<os>; an entry with `image` (a
+    # nightly) uses <image>-<os> instead.
+    container: ${{ matrix.swift.image && format('{0}-{1}', matrix.swift.image, matrix.os) || format('swift:{0}-{1}', matrix.swift.version, matrix.os) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.configure.outputs.ubuntu-os) }}
+        swift: ${{ fromJSON(needs.configure.outputs.ubuntu-swift) }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: brightdigit/swift-build@v1
+        id: build
+
+  # Minimal macOS builds — always run (SPM + iOS)
+  build-macos:
+    name: Build on macOS
+    runs-on: ${{ matrix.runs-on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Same image and Xcode as SwoopKit, GrabKit and SimulatorServices.
+          # Xcode 27.2's simulator devices: iPhone 18 Pro, Apple Watch Ultra 4
+          # (49mm), Apple TV 4K (4th generation); a wrong name fails the boot.
+          # SPM build
+          - runs-on: xcode-27
+            xcode: "/Applications/Xcode_27.2.app"
+
+          # iOS build
+          - type: ios
+            runs-on: xcode-27
+            xcode: "/Applications/Xcode_27.2.app"
+            deviceName: "iPhone 18 Pro"
+            osVersion: "27.2"
+            download-platform: true
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and Test
+        id: build
+        uses: brightdigit/swift-build@v1
+        with:
+          type: ${{ matrix.type }}
+          xcode: ${{ matrix.xcode }}
+          deviceName: ${{ matrix.deviceName }}
+          osVersion: ${{ matrix.osVersion }}
+          download-platform: ${{ matrix.download-platform }}
+
+  # Full macOS platform builds — only for PRs into main or semver branches
+  build-macos-platforms:
+    name: Build on macOS (Platforms)
+    needs: configure
+    runs-on: ${{ matrix.runs-on }}
+    if: ${{ needs.configure.outputs.full-matrix == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - type: macos
+            runs-on: xcode-27
+            xcode: "/Applications/Xcode_27.2.app"
+
+          - type: watchos
+            runs-on: xcode-27
+            xcode: "/Applications/Xcode_27.2.app"
+            deviceName: "Apple Watch Ultra 4 (49mm)"
+            osVersion: "27.2"
+            download-platform: true
+
+          - type: tvos
+            runs-on: xcode-27
+            xcode: "/Applications/Xcode_27.2.app"
+            deviceName: "Apple TV 4K (4th generation)"
+            osVersion: "27.2"
+            download-platform: true
+
+          - type: visionos
+            runs-on: xcode-27
+            xcode: "/Applications/Xcode_27.2.app"
+            deviceName: "Apple Vision Pro"
+            osVersion: "27.2"
+            download-platform: true
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and Test
+        id: build
+        uses: brightdigit/swift-build@v1
+        with:
+          type: ${{ matrix.type }}
+          xcode: ${{ matrix.xcode }}
+          deviceName: ${{ matrix.deviceName }}
+          osVersion: ${{ matrix.osVersion }}
+          download-platform: ${{ matrix.download-platform }}
+
+  # Builds the DocC catalog with --warnings-as-errors, so an unresolved symbol
+  # link fails the PR. Swift Package Index hosts the published docs (.spi.yml).
+  docs:
+    name: Documentation
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v6
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
+      - name: Build DocC
+        run: ./Scripts/docc.sh
+
+  lint:
+    name: Linting
+    # Pinned, not ubuntu-latest: ubuntu-latest is Ubuntu 26.04, which lacks
+    # libxml2.so.2, so the mise-installed SwiftLint Linux binary can't start.
+    runs-on: ubuntu-24.04
+    if: ${{ !cancelled() && !failure() }}
+    needs: [build-ubuntu, build-macos, build-macos-platforms]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: jdx/mise-action@v4
+        with:
+          cache: true
+      - name: Lint
+        run: |
+          set -e
+          ./Scripts/lint.sh
