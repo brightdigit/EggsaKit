@@ -1,5 +1,5 @@
 //
-//  StreamPlaceholder.swift
+//  Rational+Constant.swift
 //  EggsaKit
 //
 //  Created by Leo Dion.
@@ -27,8 +27,16 @@
 //  OTHER DEALINGS IN THE SOFTWARE.
 //
 
-/// Keeps the module compiling until the first real type lands.
-///
-/// Delete this file once `Rational` exists: the implementation is written
-/// live on stream, and the expected results are in `Stream/ExpectedResults.swift`.
-internal enum StreamPlaceholder {}
+extension Rational {
+  /// The constant as a fraction, if it reduces to one.
+  internal init(exactly constant: some Constant) throws(ConversionError) {
+    let value = constant.value
+    guard value.imaginary == 0 else {
+      throw .notReal
+    }
+    guard let rational = value.rational else {
+      throw .irrational
+    }
+    self = rational
+  }
+}
