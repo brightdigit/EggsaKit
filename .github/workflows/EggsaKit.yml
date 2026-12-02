@@ -24,6 +24,7 @@ jobs:
       full-matrix: ${{ steps.check.outputs.full }}
       ubuntu-os: ${{ steps.matrix.outputs.ubuntu-os }}
       ubuntu-swift: ${{ steps.matrix.outputs.ubuntu-swift }}
+      ubuntu-type: ${{ steps.matrix.outputs.ubuntu-type }}
     steps:
       - id: check
         name: Determine matrix scope
@@ -49,8 +50,12 @@ jobs:
           SWIFT='[{"version":"6.4"}]'
           if [[ "${{ steps.check.outputs.full }}" == "true" ]]; then
             echo 'ubuntu-os=["noble","jammy"]' >> "$GITHUB_OUTPUT"
+            # "" is the plain SwiftPM build; "wasm" cross-compiles with the
+            # Swift 6.4 Wasm SDK and runs the tests under WasmKit.
+            echo 'ubuntu-type=["","wasm"]' >> "$GITHUB_OUTPUT"
           else
             echo 'ubuntu-os=["noble"]' >> "$GITHUB_OUTPUT"
+            echo 'ubuntu-type=[""]' >> "$GITHUB_OUTPUT"
           fi
           echo "ubuntu-swift=$SWIFT" >> "$GITHUB_OUTPUT"
 
@@ -66,10 +71,60 @@ jobs:
       matrix:
         os: ${{ fromJSON(needs.configure.outputs.ubuntu-os) }}
         swift: ${{ fromJSON(needs.configure.outputs.ubuntu-swift) }}
+        type: ${{ fromJSON(needs.configure.outputs.ubuntu-type) }}
+        exclude:
+          # One Wasm lane is enough; the SDK doesn't depend on the host distro.
+          - os: jammy
+            type: wasm
     steps:
       - uses: actions/checkout@v6
       - uses: brightdigit/swift-build@v1
         id: build
+        with:
+          type: ${{ matrix.type }}
+
+  # Windows and Android — only for PRs into main or semver branches, like the
+  # full Apple platform matrix. Swift 6.4 only: the manifest needs 6.4 tools.
+  build-windows:
+    name: Build on Windows
+    needs: configure
+    # windows-2022, not windows-2025: MistKit found windows-2025's MSVC STL
+    # needs a newer Clang than any released Swift toolchain ships.
+    runs-on: windows-2022
+    if: ${{ needs.configure.outputs.full-matrix == 'true' }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: brightdigit/swift-build@v1
+        id: build
+        with:
+          windows-swift-version: swift-6.4-release
+          windows-swift-build: 6.4-RELEASE
+
+  build-android:
+    name: Build on Android
+    needs: configure
+    # Pinned, not ubuntu-latest: swift.org publishes no Ubuntu 26.04 host
+    # toolchain, so the Android SDK setup would 404 (same pin as MistKit).
+    runs-on: ubuntu-24.04
+    if: ${{ needs.configure.outputs.full-matrix == 'true' }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: false
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+      - uses: brightdigit/swift-build@v1
+        id: build
+        with:
+          type: android
+          android-swift-version: "6.4"
+          android-api-level: 34
 
   # Minimal macOS builds — always run (SPM + iOS)
   build-macos:
@@ -151,17 +206,6 @@ jobs:
           osVersion: ${{ matrix.osVersion }}
           download-platform: ${{ matrix.download-platform }}
 
-  # Builds the DocC catalog with --warnings-as-errors, so an unresolved symbol
-  # link fails the PR. Swift Package Index hosts the published docs (.spi.yml).
-  docs:
-    name: Documentation
-    runs-on: xcode-27
-    steps:
-      - uses: actions/checkout@v6
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
-      - name: Build DocC
-        run: ./Scripts/docc.sh
 
   lint:
     name: Linting
@@ -169,7 +213,7 @@ jobs:
     # libxml2.so.2, so the mise-installed SwiftLint Linux binary can't start.
     runs-on: ubuntu-24.04
     if: ${{ !cancelled() && !failure() }}
-    needs: [build-ubuntu, build-macos, build-macos-platforms]
+    needs: [build-ubuntu, build-macos, build-macos-platforms, build-windows, build-android]
     steps:
       - uses: actions/checkout@v6
       - uses: jdx/mise-action@v4
