@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="EggsaKit logo">
+  <title>EggsaKit</title>
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFB15C"/>
+      <stop offset="1" stop-color="#F05138"/>
+    </linearGradient>
+    <clipPath id="top"><path d="M0 0H256V128L224 118L192 138L160 118L128 138L96 118L64 138L32 118L0 128Z"/></clipPath>
+    <clipPath id="bottom"><path d="M0 256H256V128L224 118L192 138L160 118L128 138L96 118L64 138L32 118L0 128Z"/></clipPath>
+    <path id="egg" d="M128 20C80 20 46 92 46 150C46 200 82 236 128 236C174 236 210 200 210 150C210 92 176 20 128 20Z"/>
+  </defs>
+  <!-- top half, lifted slightly: the shell splits along the crack -->
+  <g clip-path="url(#top)" transform="translate(0 -8)">
+    <use href="#egg" fill="url(#shell)"/>
+  </g>
+  <g clip-path="url(#bottom)" transform="translate(0 8)">
+    <use href="#egg" fill="url(#shell)"/>
+  </g>
+  <!-- the gap between the halves reads as a fraction bar -->
+  <text x="128" y="104" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="62" fill="#FFFFFF">π</text>
+  <path d="M84 182L94 176L108 204L124 154H174" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="150" y="204" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="50" fill="#FFFFFF">2</text>
+</svg>

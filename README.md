@@ -1,3 +1,5 @@
+<p align="center"><img src="Sources/EggsaKit/EggsaKit.docc/Resources/logo.svg" alt="EggsaKit logo" width="160"></p>
+
 # EggsaKit
 
 [![SwiftPM](https://img.shields.io/badge/SPM-Linux%20%7C%20iOS%20%7C%20macOS%20%7C%20watchOS%20%7C%20tvOS%20%7C%20visionOS-success?logo=swift)](https://swift.org)
