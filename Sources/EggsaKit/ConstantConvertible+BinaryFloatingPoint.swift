@@ -32,7 +32,7 @@ extension ConstantConvertible where Self: BinaryFloatingPoint {
   /// of two and whose numerator fits the significand.
   internal init(exactly constant: some Constant) throws(ConversionError) {
     let value = constant.value
-    guard value.imaginary == 0 else {
+    guard value.isReal else {
       throw .notReal
     }
     guard let rational = value.rational else {
@@ -47,24 +47,35 @@ extension ConstantConvertible where Self: BinaryFloatingPoint {
     self = numerator / denominator
   }
 
-  /// Stand-in: `rule` only applies to exact fractions so far. An irrational
-  /// value rounds to nearest via `Double` (so `Float` double-rounds); the
-  /// real version narrows an interval until the rule picks one neighbour.
+  /// The constant rounded with `rule`, proven: narrows the value's bounds
+  /// until they fit in one `Self`'s rounding cell. One implementation for
+  /// `Double`, `Float` and any other binary float.
   internal init(_ constant: some Constant, rounding rule: FloatingPointRoundingRule)
     throws(ConversionError)
   {
     let value = constant.value
-    guard value.imaginary == 0 else {
+    guard value.isReal else {
       throw .notReal
     }
-    if let exact = try? Self(exactly: constant) {
-      self = exact
-      return
+    for bits in Value.boundsPrecisions {
+      let bounds = value.bounds(bits: bits).real
+      let guess = bounds.midpoint.approximation(as: Self.self)
+      guard guess.isFinite, guess.nextUp.isFinite, guess.nextDown.isFinite else {
+        throw .outOfRange
+      }
+      if let result = RoundingCell.resolve(
+        bounds,
+        rule: rule,
+        near: guess,
+        previous: \.nextDown,
+        next: \.nextUp,
+        exactly: { Dyadic(exactly: $0) },
+        isEven: { $0.significandBitPattern % 2 == 0 }
+      ) {
+        self = result
+        return
+      }
     }
-    let rounded = Self(value.real)
-    guard rounded.isFinite else {
-      throw .outOfRange
-    }
-    self = rounded
+    throw .precisionLimitReached
   }
 }

@@ -32,4 +32,8 @@ internal struct ImaginaryUnit: Atom {
   internal var description: String { "i" }
 
   internal func approximate(within _: Double) -> (real: Double, imaginary: Double) { (0, 1) }
+
+  internal func bounds(bits _: Int) -> ComplexBox {
+    ComplexBox(real: .zero, imaginary: Interval(exactly: Dyadic(1)))
+  }
 }
