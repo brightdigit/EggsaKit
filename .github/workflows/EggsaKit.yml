@@ -42,15 +42,17 @@ jobs:
       - id: matrix
         name: Build matrix values
         run: |
-          # Package.swift declares swift-tools-version: 6.0, so the full matrix
-          # covers the oldest supported toolchain as well as the current one.
+          # Package.swift declares swift-tools-version: 6.4, so 6.4 is the only
+          # Linux lane: an older toolchain can't parse the manifest. An entry
+          # may set `image` (e.g. a swiftlang/swift nightly) to override the
+          # default swift:<version>-<os> image.
+          SWIFT='[{"version":"6.4"}]'
           if [[ "${{ steps.check.outputs.full }}" == "true" ]]; then
             echo 'ubuntu-os=["noble","jammy"]' >> "$GITHUB_OUTPUT"
-            echo 'ubuntu-swift=[{"version":"6.0"},{"version":"6.4"}]' >> "$GITHUB_OUTPUT"
           else
             echo 'ubuntu-os=["noble"]' >> "$GITHUB_OUTPUT"
-            echo 'ubuntu-swift=[{"version":"6.4"}]' >> "$GITHUB_OUTPUT"
           fi
+          echo "ubuntu-swift=$SWIFT" >> "$GITHUB_OUTPUT"
 
   build-ubuntu:
     name: Build on Ubuntu

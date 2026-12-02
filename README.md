@@ -19,7 +19,7 @@ stored in one canonical form, the way a fraction reduces `2/4` to `1/2`, so
 
 ## Requirements
 
-Swift 6.0 or later. macOS 13, iOS 16, watchOS 9, tvOS 16, visionOS 1,
+Swift 6.4 or later. macOS 13, iOS 16, watchOS 9, tvOS 16, visionOS 1,
 Mac Catalyst 16, or Linux.
 
 ## Install
