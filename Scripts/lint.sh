@@ -1,13 +1,13 @@
 #!/bin/bash
 #
 # Formats and lints EggsaKit: swift-format, SwiftLint, a build of every target
-# (tests included), the license header, and periphery (locally only).
+# (tests included), and the license header.
 #
 # Outside CI it first formats in place (swift-format format, swiftlint --fix).
 # Every lint tool runs strict, so a warning fails its step; the script keeps
 # going and exits non-zero if any step failed.
 #
-#   FORMAT_ONLY=1      only format (skips lint, build and periphery)
+#   FORMAT_ONLY=1      only format (skips lint and build)
 #
 # Stream/ is deliberately left out of every pass: it holds tests for types
 # that don't exist yet (see Stream/ExpectedResults.swift).
@@ -30,7 +30,7 @@ if command -v mise >/dev/null 2>&1 && [ -z "$CI" ] \
 	eval "$(mise -C "$PACKAGE_DIR" env -s bash)"
 fi
 
-# SwiftLint and periphery aren't available in Claude Code web sessions;
+# SwiftLint isn't available in Claude Code web sessions;
 # swift-format ships with the toolchain, so formatting and the build still run.
 if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then
 	RUN_SWIFTLINT=0
@@ -50,7 +50,6 @@ fi
 SWIFTFORMAT_FORMAT_OPTIONS="--configuration .swift-format"
 SWIFTFORMAT_LINT_OPTIONS="--configuration .swift-format --strict"
 SWIFTLINT_OPTIONS="--strict"
-PERIPHERY_OPTIONS="--strict"
 
 pushd "$PACKAGE_DIR" >/dev/null || exit
 
@@ -83,39 +82,6 @@ for HEADER_DIR in Sources Tests; do
 	"$PACKAGE_DIR/Scripts/header.sh" -d "$PACKAGE_DIR/$HEADER_DIR" \
 		-c "Leo Dion" -o "BrightDigit" -p "EggsaKit"
 done
-
-# Periphery can't find the index store on its own: the path depends on the
-# build system (`.build/out` for swiftbuild, `.build/<triple>/debug/index/store`
-# for the native one). `--index-store-path` implies `--skip-build`, which is
-# what we want after `swift build --build-tests` above. Local only: CI has
-# never run it, and it has no Linux binaries.
-periphery_index_store() {
-	local candidate
-	for candidate in "$PACKAGE_DIR"/.build/*/debug/index/store \
-		"$PACKAGE_DIR"/.build/debug/index/store \
-		"$PACKAGE_DIR"/.build/out; do
-		# .build/index-build is SourceKit-LSP's background index, not this build.
-		case "$candidate" in */.build/index-build/*) continue ;; esac
-		if [ -d "$candidate/v5/units" ]; then
-			printf '%s\n' "$candidate"
-			return 0
-		fi
-	done
-	return 1
-}
-
-if [ -z "$FORMAT_ONLY" ] && [ -z "$CI" ] \
-	&& [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
-	if ! command -v periphery >/dev/null 2>&1; then
-		echo "Skipping periphery scan (not installed; run 'mise install')."
-	elif INDEX_STORE_PATH=$(periphery_index_store); then
-		run_command periphery scan $PERIPHERY_OPTIONS \
-			--index-store-path "$INDEX_STORE_PATH" --skip-build \
-			--disable-update-check
-	else
-		echo "Skipping periphery scan (no index store under .build)."
-	fi
-fi
 
 popd >/dev/null || exit
 

@@ -10,7 +10,7 @@ build:
 test:
 	swift test
 
-## lint: Format, then run swift-format, SwiftLint, the build and periphery (Scripts/lint.sh)
+## lint: Format, then run swift-format, SwiftLint and the build (Scripts/lint.sh)
 lint:
 	@./Scripts/lint.sh
 
