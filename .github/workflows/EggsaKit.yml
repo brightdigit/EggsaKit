@@ -1,0 +1,227 @@
+name: EggsaKit
+# Pull requests only: a push to a PR branch already triggers `pull_request`,
+# so a `push` trigger would run every commit twice.
+on:
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+      - '.github/ISSUE_TEMPLATE/**'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+env:
+  PACKAGE_NAME: EggsaKit
+
+jobs:
+  configure:
+    name: Configure Matrix
+    runs-on: ubuntu-latest
+    outputs:
+      full-matrix: ${{ steps.check.outputs.full }}
+      ubuntu-os: ${{ steps.matrix.outputs.ubuntu-os }}
+      ubuntu-swift: ${{ steps.matrix.outputs.ubuntu-swift }}
+      ubuntu-type: ${{ steps.matrix.outputs.ubuntu-type }}
+    steps:
+      - id: check
+        name: Determine matrix scope
+        run: |
+          FULL=false
+          BASE_REF="${{ github.base_ref }}"
+
+          # Full matrix for PRs into main or a semver branch (v1.0.0, 1.2.3-alpha.1, …)
+          if [[ "$BASE_REF" == "main" || "$BASE_REF" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+            FULL=true
+          fi
+
+          echo "full=$FULL" >> "$GITHUB_OUTPUT"
+          echo "Full matrix: $FULL (base_ref=$BASE_REF)"
+
+      - id: matrix
+        name: Build matrix values
+        run: |
+          # Package.swift declares swift-tools-version: 6.4, so 6.4 is the only
+          # Linux lane: an older toolchain can't parse the manifest. An entry
+          # may set `image` (e.g. a swiftlang/swift nightly) to override the
+          # default swift:<version>-<os> image.
+          SWIFT='[{"version":"6.4"}]'
+          if [[ "${{ steps.check.outputs.full }}" == "true" ]]; then
+            echo 'ubuntu-os=["noble","jammy"]' >> "$GITHUB_OUTPUT"
+            # "" is the plain SwiftPM build; "wasm" cross-compiles with the
+            # Swift 6.4 Wasm SDK and runs the tests under WasmKit.
+            echo 'ubuntu-type=["","wasm"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'ubuntu-os=["noble"]' >> "$GITHUB_OUTPUT"
+            echo 'ubuntu-type=[""]' >> "$GITHUB_OUTPUT"
+          fi
+          echo "ubuntu-swift=$SWIFT" >> "$GITHUB_OUTPUT"
+
+  build-ubuntu:
+    name: Build on Ubuntu
+    needs: configure
+    runs-on: ubuntu-latest
+    # A release lane uses swift:<version>-<os>; an entry with `image` (a
+    # nightly) uses <image>-<os> instead.
+    container: ${{ matrix.swift.image && format('{0}-{1}', matrix.swift.image, matrix.os) || format('swift:{0}-{1}', matrix.swift.version, matrix.os) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.configure.outputs.ubuntu-os) }}
+        swift: ${{ fromJSON(needs.configure.outputs.ubuntu-swift) }}
+        type: ${{ fromJSON(needs.configure.outputs.ubuntu-type) }}
+        exclude:
+          # One Wasm lane is enough; the SDK doesn't depend on the host distro.
+          - os: jammy
+            type: wasm
+    steps:
+      - uses: actions/checkout@v6
+      - uses: brightdigit/swift-build@v1
+        id: build
+        with:
+          type: ${{ matrix.type }}
+
+  # Windows and Android — only for PRs into main or semver branches, like the
+  # full Apple platform matrix. Swift 6.4 only: the manifest needs 6.4 tools.
+  # swift.org names releases with a patch number (6.4.3, never plain 6.4), so
+  # a bare "6.4" here builds a download URL that 404s.
+  build-windows:
+    name: Build on Windows
+    needs: configure
+    # windows-2022, not windows-2025: MistKit found windows-2025's MSVC STL
+    # needs a newer Clang than any released Swift toolchain ships.
+    runs-on: windows-2022
+    if: ${{ needs.configure.outputs.full-matrix == 'true' }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: brightdigit/swift-build@v1
+        id: build
+        with:
+          windows-swift-version: swift-6.4.3-release
+          windows-swift-build: 6.4.3-RELEASE
+
+  build-android:
+    name: Build on Android
+    needs: configure
+    # Pinned, not ubuntu-latest: swift.org publishes no Ubuntu 26.04 host
+    # toolchain, so the Android SDK setup would 404 (same pin as MistKit).
+    runs-on: ubuntu-24.04
+    if: ${{ needs.configure.outputs.full-matrix == 'true' }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: false
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+      - uses: brightdigit/swift-build@v1
+        id: build
+        with:
+          type: android
+          android-swift-version: "6.4.3"
+          android-api-level: 34
+
+  # Minimal macOS builds — always run (SPM + iOS)
+  build-macos:
+    name: Build on macOS
+    runs-on: ${{ matrix.runs-on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Same image and Xcode as SwoopKit, GrabKit and SimulatorServices.
+          # Xcode 27.2's simulator devices: iPhone 18 Pro, Apple Watch Ultra 4
+          # (49mm), Apple TV 4K (4th generation); a wrong name fails the boot.
+          # SPM build
+          - runs-on: xcode-27
+            xcode: "/Applications/Xcode_27.2.app"
+
+          # iOS build
+          - type: ios
+            runs-on: xcode-27
+            xcode: "/Applications/Xcode_27.2.app"
+            deviceName: "iPhone 18 Pro"
+            osVersion: "27.2"
+            download-platform: true
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and Test
+        id: build
+        uses: brightdigit/swift-build@v1
+        with:
+          type: ${{ matrix.type }}
+          xcode: ${{ matrix.xcode }}
+          deviceName: ${{ matrix.deviceName }}
+          osVersion: ${{ matrix.osVersion }}
+          download-platform: ${{ matrix.download-platform }}
+
+  # Full macOS platform builds — only for PRs into main or semver branches
+  build-macos-platforms:
+    name: Build on macOS (Platforms)
+    needs: configure
+    runs-on: ${{ matrix.runs-on }}
+    if: ${{ needs.configure.outputs.full-matrix == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - type: macos
+            runs-on: xcode-27
+            xcode: "/Applications/Xcode_27.2.app"
+
+          - type: watchos
+            runs-on: xcode-27
+            xcode: "/Applications/Xcode_27.2.app"
+            deviceName: "Apple Watch Ultra 4 (49mm)"
+            osVersion: "27.2"
+            download-platform: true
+
+          - type: tvos
+            runs-on: xcode-27
+            xcode: "/Applications/Xcode_27.2.app"
+            deviceName: "Apple TV 4K (4th generation)"
+            osVersion: "27.2"
+            download-platform: true
+
+          - type: visionos
+            runs-on: xcode-27
+            xcode: "/Applications/Xcode_27.2.app"
+            deviceName: "Apple Vision Pro"
+            osVersion: "27.2"
+            download-platform: true
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and Test
+        id: build
+        uses: brightdigit/swift-build@v1
+        with:
+          type: ${{ matrix.type }}
+          xcode: ${{ matrix.xcode }}
+          deviceName: ${{ matrix.deviceName }}
+          osVersion: ${{ matrix.osVersion }}
+          download-platform: ${{ matrix.download-platform }}
+
+
+  lint:
+    name: Linting
+    # Pinned, not ubuntu-latest: ubuntu-latest is Ubuntu 26.04, which lacks
+    # libxml2.so.2, so the mise-installed SwiftLint Linux binary can't start.
+    runs-on: ubuntu-24.04
+    if: ${{ !cancelled() && !failure() }}
+    needs: [build-ubuntu, build-macos, build-macos-platforms, build-windows, build-android]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: jdx/mise-action@v4
+        with:
+          cache: true
+      - name: Lint
+        run: |
+          set -e
+          ./Scripts/lint.sh

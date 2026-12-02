@@ -1,0 +1,47 @@
+# macOS
+.DS_Store
+
+# Swift Package Manager
+.build/
+.swiftpm/
+.index-build/
+DerivedData/
+
+# Xcode
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+*.hmap
+*.xccheckout
+*.xcscmblueprint
+
+# DocC output (Scripts/docc.sh writes to .build/docs)
+*.doccarchive
+
+# IDE
+.vscode/
+.idea/
+
+# Mint / mise
+.mint/
+Mint/
+
+# Coverage
+*.lcov
+coverage/
+
+# Environment and secrets
+.env
+.env.*
+*.p8
+*.pem
+*.key
+*.p12
+
+# Claude Code
+.claude/settings.local.json
+.claude/worktrees/
+
+# Library package: dependents resolve their own versions
+Package.resolved
+/Packages
