@@ -1,4 +1,4 @@
-<p align="center"><img src="Sources/EggsaKit/EggsaKit.docc/Resources/logo.svg" alt="EggsaKit logo" width="160"></p>
+<img src="Sources/EggsaKit/EggsaKit.docc/Resources/logo.svg" alt="EggsaKit logo" width="320">
 
 # EggsaKit
 
