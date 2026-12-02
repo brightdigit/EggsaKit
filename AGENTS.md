@@ -28,9 +28,11 @@ on) instead of the repo.
 
 ## Status
 
-Nothing is implemented yet. The types are written live on the stream *Result
-Builder Insanity* (Dec 2, 2026). `Sources/EggsaKit/StreamPlaceholder.swift`
-only keeps the module compiling; delete it when the first real type lands.
+Written live on the stream *Result Builder Insanity* (Dec 2, 2026). Done:
+`Rational` in lowest terms, the `Term`/`Value` normal form (like terms,
+`i`, squarefree roots, √ of negatives), the `Sum`/`Product` builders, and
+π and e as series. Next: division by a `Value`, `approximate(within:)` with
+error budgets, and `FormulaError`.
 
 `Stream/ExpectedResults.swift` holds the tests for each live-coding step. It
 sits outside every target and every lint, format and header pass, because it

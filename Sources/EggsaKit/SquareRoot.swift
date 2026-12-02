@@ -27,15 +27,18 @@
 //  OTHER DEALINGS IN THE SOFTWARE.
 //
 
-/// √n, reduced so the radicand is squarefree (√8 is 2·√2). Not yet: stand-in.
+/// √n. Its `value` pulls out squares (√8 is 2·√2), so only squarefree roots
+/// end up as atoms in a term.
 internal struct SquareRoot: Atom {
   internal let radicand: Int
 
   internal var description: String { "√\(radicand)" }
 
+  internal var value: Value { Value.sqrt(radicand) }
+
   internal init(_ radicand: Int) { self.radicand = radicand }
 
   internal func approximate(within _: Double) -> (real: Double, imaginary: Double) {
-    (Double(radicand).squareRoot(), 0)
+    radicand < 0 ? (0, Double(-radicand).squareRoot()) : (Double(radicand).squareRoot(), 0)
   }
 }

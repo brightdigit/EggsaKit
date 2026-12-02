@@ -13,3 +13,4 @@ Read this file at the start of every session, before doing any work.
 - 2026-12-02: Model constants and atoms as protocols (`Constant`, `Atom`, like SwiftUI's `View`), not enum cases; the normal form keys on type-erased `AnyAtom`.
 - 2026-12-02: Always put each type and each extension in its own file.
 - 2026-12-02: Agent files live in `.agents/`; `.claude` is only a symlink to it. Write to `.agents/` paths.
+- 2026-12-02: Exactness is the product; conversion to `Double`/`Float`/`Int` is a final rounding step. Don't let numeric accuracy (ulps, digits, BigInt) drive design decisions unless the maintainer makes it a goal.

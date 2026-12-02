@@ -1,5 +1,5 @@
 //
-//  EggsaKitTests.swift
+//  Value+Approximation.swift
 //  EggsaKit
 //
 //  Created by Leo Dion.
@@ -27,14 +27,30 @@
 //  OTHER DEALINGS IN THE SOFTWARE.
 //
 
-import Testing
+extension Value {
+  /// How close each atom is approximated: about one `Double` ulp at π.
+  private static let tolerance = 1e-16
 
-@testable import EggsaKit
+  /// The value as a complex `Double`, rounded at every step.
+  ///
+  /// Stand-in: no error budget yet. `approximate(within:)` replaces it.
+  internal var approximation: (real: Double, imaginary: Double) {
+    terms.reduce((real: 0, imaginary: 0)) { sum, entry in
+      let (term, coefficient) = entry
+      let product = term.atoms.reduce((real: coefficient.approximation, imaginary: 0.0)) {
+        partial, factor in
+        let atom = factor.key.approximate(within: Self.tolerance)
+        return (0..<factor.value).reduce(partial) { running, _ in
+          (
+            real: running.real * atom.real - running.imaginary * atom.imaginary,
+            imaginary: running.real * atom.imaginary + running.imaginary * atom.real
+          )
+        }
+      }
+      return (real: sum.real + product.real, imaginary: sum.imaginary + product.imaginary)
+    }
+  }
 
-/// Placeholder so the test target builds and runs before any tests are
-/// written; move tests in from `Stream/ExpectedResults.swift` as each step lands.
-@Suite("EggsaKit")
-internal struct EggsaKitTests {
-  @Test("package builds")
-  internal func packageBuilds() {}
+  internal var real: Double { approximation.real }
+  internal var imaginary: Double { approximation.imaginary }
 }

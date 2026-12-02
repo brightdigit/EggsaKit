@@ -27,70 +27,41 @@
 //  OTHER DEALINGS IN THE SOFTWARE.
 //
 
-/// A constant value. Stand-in: records the expression it was built from (so
-/// the playground shows the fold order), a complex `Double` approximation, and
-/// the exact rational when there are no atoms. Replace with the normal form.
-internal struct Value: Constant, ExpressibleByIntegerLiteral, CustomStringConvertible {
-  internal let description: String
-  internal let real: Double
-  internal let imaginary: Double
-  internal let rational: Rational?
-
-  /// How close each atom is approximated: about one `Double` ulp at π.
-  private static let tolerance = 1e-16
-
+/// A constant in normal form: a sum of terms, each with a nonzero rational
+/// coefficient. `3π + 2√2` is `[π: 3, √2: 2]`.
+///
+/// Every value has exactly one representation, the way `Rational(2, 4)` is
+/// `1/2`, so `==` and hashing compare the terms directly.
+internal struct Value: Constant, Hashable, Sendable, ExpressibleByIntegerLiteral {
   internal static var pi: Value { Pi().value }
   internal static var i: Value { ImaginaryUnit().value }
   internal static var e: Value { Euler().value }
 
+  /// Never holds a zero coefficient; an empty dictionary is 0.
+  internal let terms: [Term: Rational]
+
   internal var value: Value { self }
 
-  private init(description: String, real: Double, imaginary: Double, rational: Rational?) {
-    self.description = description
-    self.real = real
-    self.imaginary = imaginary
-    self.rational = rational
+  /// The exact fraction, when no atoms are left.
+  internal var rational: Rational? {
+    if terms.isEmpty {
+      return Rational(0)
+    }
+    guard terms.count == 1 else {
+      return nil
+    }
+    return terms[.one]
+  }
+
+  internal init(terms: [Term: Rational]) {
+    self.terms = terms.filter { $0.value != Rational(0) }
   }
 
   internal init(integerLiteral value: Int) { self.init(Rational(value)) }
   internal init(_ value: Int) { self.init(Rational(value)) }
-  internal init(_ value: Rational) {
-    self.init(
-      description: value.denominator == 1
-        ? "\(value.numerator)" : "\(value.numerator)/\(value.denominator)",
-      real: value.approximation,
-      imaginary: 0,
-      rational: value
-    )
-  }
+  internal init(_ value: Rational) { self.init(terms: [.one: value]) }
 
-  internal init(atom: AnyAtom) {
-    let approximation = atom.approximate(within: Self.tolerance)
-    self.init(
-      description: atom.description,
-      real: approximation.real,
-      imaginary: approximation.imaginary,
-      rational: nil
-    )
-  }
-
-  internal static func sqrt(_ radicand: Int) -> Value { SquareRoot(radicand).value }
-
-  internal static func + (lhs: Value, rhs: Value) -> Value {
-    Value(
-      description: "(\(lhs) + \(rhs))",
-      real: lhs.real + rhs.real,
-      imaginary: lhs.imaginary + rhs.imaginary,
-      rational: lhs.rational.flatMap { left in rhs.rational.map { left + $0 } }
-    )
-  }
-
-  internal static func * (lhs: Value, rhs: Value) -> Value {
-    Value(
-      description: "(\(lhs) · \(rhs))",
-      real: lhs.real * rhs.real - lhs.imaginary * rhs.imaginary,
-      imaginary: lhs.real * rhs.imaginary + lhs.imaginary * rhs.real,
-      rational: lhs.rational.flatMap { left in rhs.rational.map { left * $0 } }
-    )
-  }
+  /// The atom on its own. A `SquareRoot` must already be squarefree; build
+  /// roots with `Value.sqrt(_:)`.
+  internal init(atom: AnyAtom) { self.init(terms: [Term(atom): Rational(1)]) }
 }

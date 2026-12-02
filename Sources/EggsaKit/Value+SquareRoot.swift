@@ -1,5 +1,5 @@
 //
-//  Rational+Reduced.swift
+//  Value+SquareRoot.swift
 //  EggsaKit
 //
 //  Created by Leo Dion.
@@ -27,15 +27,29 @@
 //  OTHER DEALINGS IN THE SOFTWARE.
 //
 
-extension Rational {
-  /// Lowest terms with a positive denominator. Stand-in until `init` does
-  /// this itself; ignores the `Int.min` edge cases.
-  internal var reduced: Rational {
-    var (larger, smaller) = (abs(numerator), abs(denominator))
-    while smaller != 0 {
-      (larger, smaller) = (smaller, larger % smaller)
+extension Value {
+  /// √n with the squares pulled out, so the atom left is squarefree:
+  /// √8 is 2·√2, √9 is 3 and √−4 is 2i.
+  internal static func sqrt(_ radicand: Int) -> Value {
+    guard radicand >= 0 else {
+      return i * sqrt(-radicand)
     }
-    let sign = denominator < 0 ? -1 : 1
-    return Rational(sign * numerator / larger, sign * denominator / larger)
+    guard radicand > 1 else {
+      return Value(radicand)
+    }
+    var remaining = radicand
+    var outside = 1
+    var factor = 2
+    while factor * factor <= remaining {
+      while remaining.isMultiple(of: factor * factor) {
+        remaining /= factor * factor
+        outside *= factor
+      }
+      factor += 1
+    }
+    guard remaining > 1 else {
+      return Value(outside)
+    }
+    return Value(outside) * Value(atom: AnyAtom(SquareRoot(remaining)))
   }
 }

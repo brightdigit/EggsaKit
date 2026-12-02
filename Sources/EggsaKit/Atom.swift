@@ -33,7 +33,8 @@
 /// Built-in atoms are `Pi`, `Euler`, `ImaginaryUnit`, `SquareRoot` and every
 /// `ConvergentSeries`. Two atoms are the same when they're equal values of the
 /// same type, so every `Pi()` is one atom and `π + 2π` is `3π`.
-internal protocol Atom: Constant, Hashable, CustomStringConvertible {
+internal protocol Atom: Constant, Hashable, Sendable, CustomStringConvertible {
   /// The atom's value within `tolerance`, as real and imaginary parts.
   func approximate(within tolerance: Double) -> (real: Double, imaginary: Double)
+
 }

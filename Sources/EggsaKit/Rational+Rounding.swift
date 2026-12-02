@@ -30,9 +30,8 @@
 extension Rational {
   /// The nearest integer under `rule`, computed exactly.
   internal func rounded(_ rule: FloatingPointRoundingRule) -> Int {
-    let fraction = reduced
-    let quotient = fraction.numerator / fraction.denominator  // truncates toward zero
-    let remainder = fraction.numerator % fraction.denominator  // same sign as numerator
+    let quotient = numerator / denominator  // truncates toward zero
+    let remainder = numerator % denominator  // same sign as numerator
     guard remainder != 0 else {
       return quotient
     }
@@ -48,14 +47,14 @@ extension Rational {
     case .up:
       return remainder > 0 ? away : quotient
     case .toNearestOrAwayFromZero:
-      return twiceRemainder >= fraction.denominator ? away : quotient
+      return twiceRemainder >= denominator ? away : quotient
     case .toNearestOrEven:
-      if twiceRemainder == fraction.denominator {
+      if twiceRemainder == denominator {
         return quotient.isMultiple(of: 2) ? quotient : away
       }
-      return twiceRemainder > fraction.denominator ? away : quotient
+      return twiceRemainder > denominator ? away : quotient
     @unknown default:
-      return twiceRemainder >= fraction.denominator ? away : quotient
+      return twiceRemainder >= denominator ? away : quotient
     }
   }
 }
