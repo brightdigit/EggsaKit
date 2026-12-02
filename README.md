@@ -1,8 +1,8 @@
-# EggsaktKit
+# EggsaKit
 
 Exact constant expressions in Swift (π, √2, i) that reduce as you build them, with a result-builder DSL.
 
-`Double` says `0.1 + 0.2 != 0.3`. EggsaktKit keeps values exact: every value is
+`Double` says `0.1 + 0.2 != 0.3`. EggsaKit keeps values exact: every value is
 stored in one canonical form, the way a fraction reduces `2/4` to `1/2`, so
 `π + 2π` is `3π`, `√8` is `2·√2`, and `i · i` is `-1`.
 
@@ -17,13 +17,13 @@ Swift 6.0 or later.
 ## Install
 
 ```swift
-.package(url: "https://github.com/brightdigit/EggsaktKit.git", branch: "main")
+.package(url: "https://github.com/brightdigit/EggsaKit.git", branch: "main")
 ```
 
 ## Rational
 
 ```swift
-import EggsaktKit
+import EggsaKit
 
 Rational(2, 4)                      // 1/2
 Rational(1, 3) + Rational(1, 6)     // 1/2

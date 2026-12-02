@@ -1,6 +1,6 @@
 import Testing
 
-@testable import EggsaktKit
+@testable import EggsaKit
 
 @Suite("Rational")
 struct RationalTests {

@@ -2,7 +2,7 @@
 ///
 /// `Rational(2, 4)` and `Rational(1, 2)` are the same value, so `==` and hashing
 /// are plain field comparisons. This is the canonical-form idea the rest of
-/// EggsaktKit builds on.
+/// EggsaKit builds on.
 ///
 /// Backed by `Int`. Every operation is overflow-checked and traps with a clear
 /// message instead of wrapping; a `BigInt`-backed version comes later.

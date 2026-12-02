@@ -3,12 +3,12 @@
 import PackageDescription
 
 let package = Package(
-  name: "EggsaktKit",
+  name: "EggsaKit",
   products: [
-    .library(name: "EggsaktKit", targets: ["EggsaktKit"])
+    .library(name: "EggsaKit", targets: ["EggsaKit"])
   ],
   targets: [
-    .target(name: "EggsaktKit"),
-    .testTarget(name: "EggsaktKitTests", dependencies: ["EggsaktKit"]),
+    .target(name: "EggsaKit"),
+    .testTarget(name: "EggsaKitTests", dependencies: ["EggsaKit"]),
   ]
 )
