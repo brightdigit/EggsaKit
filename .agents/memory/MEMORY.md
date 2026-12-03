@@ -20,3 +20,4 @@ project-scoped memories anywhere else.
 - [Series choice is computation-only](series-choice-is-computation-only.md): `Pi(.bbp) == Pi()`; the enum only picks how to approximate.
 - [Int-backed Rational overflow](int-backed-rational-overflow.md): exact series terms overflow `Int`; `Pi` sums its parts separately until BigInt.
 - [Do we need BigInt? (open decision)](bigint-decision.md): deferred; fixed-point `Int` for ~18 digits vs BigInt for any precision. Read before touching `approximate(within:)` or `Rational`.
+- [Lint debt from the stream sketch](stream-lint-debt.md): `make lint` already fails on stream code and rewraps the playground; revert untouched files.

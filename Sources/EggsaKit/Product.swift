@@ -27,6 +27,9 @@
 //  OTHER DEALINGS IN THE SOFTWARE.
 //
 
-// swiftlint:disable:next identifier_name
 /// Multiplies each line of `body`.
-internal func Product(@ProductBuilder _ body: () -> Value) -> Value { body() }
+internal func Product(  // swiftlint:disable:this identifier_name
+  @ProductBuilder _ body: () -> Value
+) -> Value {
+  body()
+}

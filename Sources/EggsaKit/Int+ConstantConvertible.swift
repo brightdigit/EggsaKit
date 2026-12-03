@@ -34,7 +34,7 @@ extension Int: ConstantConvertible {
     guard value.imaginary == 0 else {
       throw .notReal
     }
-    guard let rational = value.rational?.reduced else {
+    guard let rational = value.rational else {
       throw .irrational
     }
     guard rational.denominator == 1 else {

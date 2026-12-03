@@ -30,32 +30,47 @@
 extension Rational {
   /// The nearest integer under `rule`, computed exactly.
   internal func rounded(_ rule: FloatingPointRoundingRule) -> Int {
-    let fraction = reduced
-    let quotient = fraction.numerator / fraction.denominator  // truncates toward zero
-    let remainder = fraction.numerator % fraction.denominator  // same sign as numerator
+    let quotient = numerator / denominator  // truncates toward zero
+    let remainder = numerator % denominator  // same sign as numerator
     guard remainder != 0 else {
       return quotient
     }
     let away = quotient + (remainder > 0 ? 1 : -1)
-    let twiceRemainder = 2 * abs(remainder)
+    return roundsAway(rule, quotient: quotient, remainder: remainder) ? away : quotient
+  }
+
+  /// Whether `rule` moves a value with this nonzero `remainder` away from
+  /// zero, past the truncated `quotient`.
+  private func roundsAway(
+    _ rule: FloatingPointRoundingRule,
+    quotient: Int,
+    remainder: Int
+  ) -> Bool {
     switch rule {
     case .towardZero:
-      return quotient
+      return false
     case .awayFromZero:
-      return away
+      return true
     case .down:
-      return remainder < 0 ? away : quotient
+      return remainder < 0
     case .up:
-      return remainder > 0 ? away : quotient
-    case .toNearestOrAwayFromZero:
-      return twiceRemainder >= fraction.denominator ? away : quotient
-    case .toNearestOrEven:
-      if twiceRemainder == fraction.denominator {
-        return quotient.isMultiple(of: 2) ? quotient : away
-      }
-      return twiceRemainder > fraction.denominator ? away : quotient
-    @unknown default:
-      return twiceRemainder >= fraction.denominator ? away : quotient
+      return remainder > 0
+    default:
+      return roundsAwayToNearest(rule, quotient: quotient, remainder: remainder)
     }
+  }
+
+  /// The to-nearest rules: past the halfway point goes away from zero; a tie
+  /// goes to the even neighbour for `.toNearestOrEven`, else away from zero.
+  private func roundsAwayToNearest(
+    _ rule: FloatingPointRoundingRule,
+    quotient: Int,
+    remainder: Int
+  ) -> Bool {
+    let twiceRemainder = 2 * abs(remainder)
+    guard twiceRemainder == denominator else {
+      return twiceRemainder > denominator
+    }
+    return rule == .toNearestOrEven ? !quotient.isMultiple(of: 2) : true
   }
 }

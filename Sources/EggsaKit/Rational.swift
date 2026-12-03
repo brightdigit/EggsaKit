@@ -27,8 +27,12 @@
 //  OTHER DEALINGS IN THE SOFTWARE.
 //
 
-/// A fraction. Stand-in: not yet reduced or overflow-checked.
-internal struct Rational: Constant {
+/// A fraction, always in lowest terms with a positive denominator, so
+/// `Rational(2, 4) == Rational(1, 2)` is a plain field comparison.
+///
+/// Backed by `Int` until BigInt lands. Arithmetic traps on overflow rather
+/// than wrapping.
+internal struct Rational: Constant, Hashable, Sendable {
   internal let numerator: Int
   internal let denominator: Int
 
@@ -37,19 +41,40 @@ internal struct Rational: Constant {
   /// The nearest `Double`, for stand-in arithmetic only.
   internal var approximation: Double { Double(numerator) / Double(denominator) }
 
+  /// `numerator / denominator` in lowest terms. Traps when `denominator` is
+  /// zero, or when the reduced fraction doesn't fit in `Int` (`1 / Int.min`).
   internal init(_ numerator: Int, _ denominator: Int = 1) {
-    self.numerator = numerator
-    self.denominator = denominator
+    precondition(denominator != 0, "Rational with a zero denominator")
+    guard numerator != 0 else {
+      self.numerator = 0
+      self.denominator = 1
+      return
+    }
+    // Work on magnitudes so Int.min's 2^63 doesn't overflow.
+    let divisor = Self.gcd(numerator.magnitude, denominator.magnitude)
+    let top = numerator.magnitude / divisor
+    let bottom = denominator.magnitude / divisor
+    let isNegative = (numerator < 0) != (denominator < 0)
+    if isNegative {
+      precondition(top <= Int.min.magnitude, "Rational numerator overflows Int")
+      self.numerator = top == Int.min.magnitude ? Int.min : -Int(top)
+    } else {
+      self.numerator = Int(top)
+    }
+    self.denominator = Int(bottom)
   }
 
-  internal static func + (lhs: Rational, rhs: Rational) -> Rational {
-    Rational(
-      lhs.numerator * rhs.denominator + rhs.numerator * lhs.denominator,
-      lhs.denominator * rhs.denominator
-    )
+  internal static func gcd(_ lhs: UInt, _ rhs: UInt) -> UInt {
+    var (larger, smaller) = (lhs, rhs)
+    while smaller != 0 {
+      (larger, smaller) = (smaller, larger % smaller)
+    }
+    return larger
   }
 
-  internal static func * (lhs: Rational, rhs: Rational) -> Rational {
-    Rational(lhs.numerator * rhs.numerator, lhs.denominator * rhs.denominator)
+  /// The gcd of two integers, at least one of them a denominator, so the
+  /// result fits in `Int`.
+  internal static func gcd(_ lhs: Int, _ rhs: Int) -> Int {
+    Int(gcd(lhs.magnitude, rhs.magnitude))
   }
 }

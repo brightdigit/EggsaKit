@@ -29,23 +29,18 @@
 
 /// A type-erased `Atom`, so a normal-form term can hold any atom and stay
 /// `Hashable`.
-internal struct AnyAtom: Hashable, CustomStringConvertible {
-  private let base: AnyHashable
-  private let approximateBody: (Double) -> (real: Double, imaginary: Double)
+internal struct AnyAtom: Hashable, Sendable, CustomStringConvertible {
+  internal let base: any Atom
 
-  internal let description: String
+  internal var description: String { base.description }
 
-  internal init(_ atom: some Atom) {
-    base = AnyHashable(atom)
-    description = atom.description
-    approximateBody = { atom.approximate(within: $0) }
-  }
+  internal init(_ atom: some Atom) { base = atom }
 
-  internal static func == (lhs: AnyAtom, rhs: AnyAtom) -> Bool { lhs.base == rhs.base }
+  internal static func == (lhs: AnyAtom, rhs: AnyAtom) -> Bool { lhs.base.isEqual(to: rhs.base) }
 
-  internal func hash(into hasher: inout Hasher) { hasher.combine(base) }
+  internal func hash(into hasher: inout Hasher) { base.hashWithType(into: &hasher) }
 
   internal func approximate(within tolerance: Double) -> (real: Double, imaginary: Double) {
-    approximateBody(tolerance)
+    base.approximate(within: tolerance)
   }
 }
