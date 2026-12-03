@@ -18,6 +18,7 @@ project-scoped memories anywhere else.
 
 - [Playgrounds module needs a guard](playgrounds-module-guard.md): `swift build` can't see `Playgrounds`; wrap it in `#if canImport`.
 - [Series choice is computation-only](series-choice-is-computation-only.md): `Pi(.bbp) == Pi()`; the enum only picks how to approximate.
-- [Int-backed Rational overflow](int-backed-rational-overflow.md): exact series terms overflow `Int`; `Pi` sums its parts separately until BigInt.
-- [Do we need BigInt? (open decision)](bigint-decision.md): deferred; fixed-point `Int` for ~18 digits vs BigInt for any precision. Read before touching `approximate(within:)` or `Rational`.
+- [Int-backed Rational overflow](int-backed-rational-overflow.md): exact series terms overflow `Int`; the fix is evaluating terms as bounds, not BigInt.
+- [Do we need BigInt? (resolved: no)](bigint-decision.md): no BigInt in v1; bounds for evaluation, deferral for exact overflow.
 - [Lint debt from the stream sketch](stream-lint-debt.md): `make lint` already fails on stream code and rewraps the playground; revert untouched files.
+- [Objectives and design decisions](../Objectives%20and%20Design%20Decisions.md): the agreed v1 design (Dec 3, 2026). Read before changing any public API.

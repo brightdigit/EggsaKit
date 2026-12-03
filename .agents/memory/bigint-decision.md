@@ -2,7 +2,9 @@
 
 Dec 2, 2026 · @Leo Dion
 
-**Status: open, deferred.** Live doc: https://claude.ai/artifact/N8ed9y4hhuG5HdgnXEmz7k (this file is a snapshot; update both or note which is current).
+**Status: resolved Dec 3, 2026: no BigInt in v1.** See *Objectives and Design Decisions.md* (Q3, Q32, Q35). A correctly rounded `Double`/`Float`/`Int` is the goal; series terms are evaluated as `Dyadic` bounds so they never overflow; exact arithmetic that would overflow stays symbolic; `==` falls back to structural comparison for huge values. BigInt-backed `Fraction` stays the drop-in upgrade if that fallback ever matters. The analysis below is kept for history.
+
+**Original status: open, deferred.** Live doc: https://claude.ai/artifact/N8ed9y4hhuG5HdgnXEmz7k (this file is a snapshot; update both or note which is current).
 
 ## Summary
 

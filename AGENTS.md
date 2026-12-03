@@ -1,7 +1,7 @@
 # EggsaKit
 
-Exact constant expressions in Swift (π, √2, i) that reduce as you build them,
-with a result-builder DSL. `CLAUDE.md` is a symlink to this file.
+Exact constant expressions in Swift (π, √2, i) that tidy as you build them and
+round provably at the end, with a result-builder DSL. `CLAUDE.md` is a symlink to this file.
 
 The design comes from the handoff doc *Exact Constant Expressions in Swift*
 (https://claude.ai/artifact/XzFmjTPSwMS7zmpjiodVx3). This file keeps the parts
@@ -29,10 +29,11 @@ on) instead of the repo.
 ## Status
 
 Written live on the stream *Result Builder Insanity* (Dec 2, 2026). Done:
-`Rational` in lowest terms, the `Term`/`Value` normal form (like terms,
-`i`, squarefree roots, √ of negatives), the `Sum`/`Product` builders, and
-π and e as series. Next: division by a `Value`, `approximate(within:)` with
-error budgets, and `FormulaError`.
+`Rational` in lowest terms, the `Term`/`Value` normal form (like terms, `i`,
+squarefree roots, √ of negatives), the `Sum`/`Product` builders, π and e as
+series, and conversions to `Double`/`Float`/`Int` through proven bounds
+(`Dyadic`, `Interval`, `ComplexBox`, `RoundingCell`). Next: the renames and
+milestones in the design doc's "Order of work".
 
 `Stream/ExpectedResults.swift` holds the tests for each live-coding step. It
 sits outside every target and every lint, format and header pass, because it
@@ -41,45 +42,39 @@ references types that don't exist yet. Move each block into
 
 ## Design
 
-**Goal.** A value never loses precision. It is reported exactly whenever it
-reduces to a closed form, and otherwise can be approximated to any tolerance.
-Converting to `Double` is only a final rounding step.
+**Read `.agents/Objectives and Design Decisions.md` before changing any API.**
+It records the agreed v1 design (Dec 3, 2026) and supersedes the handoff doc
+where they differ. The code still uses the stream names; the doc's "Order of
+work" lists the renames and milestones. The rules that bind every change:
 
-**Normal form: reduce like fractions.** Normalize at construction, so every
-value has exactly one representation, the way `Rational(2, 4)` is `1/2`.
-Then `==` and hashing are plain field comparisons and equality is decidable
-inside the form.
-
-```swift
-protocol Atom: Constant, Hashable { … }               // Pi, Euler, ImaginaryUnit, SquareRoot, any ConvergentSeries
-struct Term: Hashable { var atoms: [AnyAtom: Int] }  // π² · √2 -> [Pi(): 2, SquareRoot(2): 1]
-struct Value { var terms: [Term: Rational] }         // never holds a zero coefficient
-```
-
-- **Add:** merge dictionaries, add coefficients, drop zeros. `π + 2π` is `3π`,
-  and `√2 − √2` is `0`.
-- **Multiply:** distribute, add exponents, collapse. `i · i` is `−1`, and
-  `√2 · √2` is `2`.
-- **sqrt:** factor out squares so the atom is squarefree. `√8` is `2·√2`.
-- **Divide** by a rational is trivial. Dividing by something like `1 + √2`
-  needs rationalizing with the conjugate. That's a known gap, not a bug.
-- Atoms like π and e are independent, so `π + 1` never simplifies further.
-  Anything outside the form (`sin(1)`) stays an opaque atom.
-
-**Why not simplify everything:** Richardson's theorem makes zero-testing
-undecidable once `sin`, `exp` and `abs` are allowed. Guarantee exactness inside
-the normal form and honest approximation outside it; don't chase a full CAS.
-
-**`Rational`:** backed by `Int` for now, always in lowest terms with a
-positive denominator, with overflow-checked arithmetic that traps rather than
-wraps. A `BigInt`-backed version comes later (Basel and Machin overflow `Int`
-fast). Known edge cases to handle or test: comparing large fractions without
-overflowing cross-products, and `Int.min` boundary pairs (`Rational(0, Int.min)`,
-`Rational(Int.min, Int.min)`).
-
-**Errors:** undefined operations (division by zero, `0^0`, log of zero) are
-defined errors, never NaN or infinity. The plan is typed throws
-(`throws(FormulaError)`); live code may use preconditions first.
+- **Promise:** an exact symbolic value plus a provably correctly rounded
+  `Double`/`Float`/`Int`. Arbitrary digits and BigInt are non-goals for v1.
+- **Names (target):** `Value` is the protocol (today's `Constant`),
+  `Expression` the normal form (today's `struct Value`), `Fraction` the only
+  number primitive (today's `Rational`), `Series` the series protocol (today's
+  `ConvergentSeries`), `Summation { k in … }` the series DSL.
+- **Functions are not atoms.** `sqrt`, reciprocals and roots are `Power` with
+  a `Value` exponent; trig and hyperbolic functions reduce to `exp`; every
+  function evaluates through the `exp`/`log` series. Principal branch always.
+- **Defer whenever there's doubt.** Construction only tidies (like terms,
+  `i·i`, squarefree roots, same-base exponents, identities). Powers, products
+  of sums and anything that could overflow `Int` stay symbolic until `==`,
+  hashing, formatting or conversion needs them.
+- **Construction never fails.** Undefined results are named
+  `.undefined(reason)` values; `isDefined` and `try validated()` check them.
+- **The target type decides precision.** No public tolerance. Conversions are
+  `try T(approximating:rounding:)` and `try T(exactly:)`, always throwing,
+  with no unlabeled init; integers must name a rounding rule.
+- **Series:** only `term(_:) -> Expression` is required. Tail (a `TailBound`
+  protocol), identity (a type, never a string), divergence and known values
+  are optional with defaults, and set through modifiers (`.tail(.alternating)`,
+  `.computing(Pi.self)`, `.divergent()`, `.value(_:for:)`).
+- **Why not simplify everything:** Richardson's theorem makes zero-testing
+  undecidable once `sin`, `exp` and `abs` are allowed. Exactness inside the
+  normal form, honest bounds outside it; don't chase a full CAS.
+- **`Rational` today:** backed by `Int`, lowest terms, positive denominator,
+  overflow-checked. Edge cases to keep tested: comparing large fractions
+  without overflowing cross-products, and `Int.min` boundary pairs.
 
 ## Result builders
 
@@ -98,9 +93,8 @@ Two builders, `SumBuilder` and `ProductBuilder`, behind the `Sum { }` and
 merge into one generic `ValueBuilder<Op>` with `typealias SumBuilder = …`
 breaks nothing.
 
-Later, not on stream: `approximate(within:)` with error budgets, π via
-Machin's formula, `Series { Term; Tail }` where a missing `Tail` is a compile
-error, and the `FormulaError` cases.
+The `Summation { k in … }` series DSL is in v1; see the design doc for its
+modifiers.
 
 ## Conventions
 
