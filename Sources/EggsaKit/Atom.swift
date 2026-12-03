@@ -36,5 +36,4 @@
 internal protocol Atom: Constant, Hashable, Sendable, CustomStringConvertible {
   /// The atom's value within `tolerance`, as real and imaginary parts.
   func approximate(within tolerance: Double) -> (real: Double, imaginary: Double)
-
 }
