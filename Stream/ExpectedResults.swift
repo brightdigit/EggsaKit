@@ -78,9 +78,9 @@ func builders() {
     Rational(1, 3)
     Product {
       2
-      Atom.pi
+      Pi()
     }
-    Value.sqrt(8)
+    SquareRoot(8)
   }
   #expect(value == Value(Rational(1, 3)) + 2 * Value.pi + 2 * Value.sqrt(2))
 }
@@ -101,9 +101,9 @@ func conditionals() {
   let value = Sum {
     1
     if includePi {
-      Atom.pi
+      Pi()
     } else {
-      Atom.e
+      Euler()
     }
   }
   #expect(value == 1 + Value.pi)
