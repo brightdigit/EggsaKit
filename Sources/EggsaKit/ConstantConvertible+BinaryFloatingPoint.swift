@@ -70,7 +70,7 @@ extension ConstantConvertible where Self: BinaryFloatingPoint {
         previous: \.nextDown,
         next: \.nextUp,
         exactly: { Dyadic(exactly: $0) },
-        isEven: { $0.significandBitPattern % 2 == 0 }
+        isEven: { $0.significandBitPattern.isMultiple(of: 2) }
       ) {
         self = result
         return

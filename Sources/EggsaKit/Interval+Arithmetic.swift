@@ -41,6 +41,8 @@ extension Interval {
 
   internal static func - (lhs: Interval, rhs: Interval) -> Interval { lhs + -rhs }
 
+  internal static func += (lhs: inout Interval, rhs: Interval) { lhs = lhs + rhs }
+
   /// The smallest and largest of the four corner products, rounded outward.
   internal static func * (lhs: Interval, rhs: Interval) -> Interval {
     let corners = [

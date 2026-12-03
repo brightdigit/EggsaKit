@@ -1,6 +1,6 @@
 //
 //  ConversionTests.swift
-//  EggsaKitTests
+//  EggsaKit
 //
 //  Created by Leo Dion.
 //  Copyright © 2026 BrightDigit.
@@ -30,13 +30,6 @@
 import Testing
 
 @testable import EggsaKit
-
-/// Σ (1/2)ᵏ: exactly 2, but as an opaque series nothing knows that.
-private struct Halves: ConvergentSeries {
-  fileprivate var description: String { "Σ (1/2)ᵏ" }
-  fileprivate func term(_ index: Int) -> Rational { Rational(1, 1 << index) }
-  fileprivate func tail(after index: Int) -> Rational { Rational(1, 1 << index) }
-}
 
 /// Expected values are the true constants rounded once, computed at 60
 /// digits in Python's `decimal`.

@@ -39,6 +39,13 @@ internal struct RoundingCell {
   internal let upper: Dyadic
   internal let includesUpper: Bool
 
+  private init(lower: Dyadic, includesLower: Bool, upper: Dyadic, includesUpper: Bool) {
+    self.lower = lower
+    self.includesLower = includesLower
+    self.upper = upper
+    self.includesUpper = includesUpper
+  }
+
   /// The cell of `candidate`, given its neighbours in the target type.
   internal init(
     previous: Dyadic,
@@ -58,21 +65,36 @@ internal struct RoundingCell {
       (lower, includesLower, upper, includesUpper) = (candidate, true, next, false)
     case .up:
       (lower, includesLower, upper, includesUpper) = (previous, false, candidate, true)
-    case .towardZero:
-      (lower, includesLower, upper, includesUpper) =
-        sign > 0
-        ? (candidate, true, next, false)
-        : sign < 0 ? (previous, false, candidate, true) : (previous, false, next, false)
-    case .awayFromZero:
-      (lower, includesLower, upper, includesUpper) =
-        sign > 0
-        ? (previous, false, candidate, true)
-        : sign < 0 ? (candidate, true, next, false) : (candidate, true, candidate, true)
-    case .toNearestOrAwayFromZero:
-      (lower, includesLower, upper, includesUpper) = (below, sign > 0, above, sign < 0)
-    @unknown default:
+    case .towardZero, .awayFromZero:
+      self = Self.directedBySign(
+        towardZero: rule == .towardZero,
+        sign: sign,
+        previous: previous,
+        candidate: candidate,
+        next: next
+      )
+    default:  // .toNearestOrAwayFromZero, and any future rule
       (lower, includesLower, upper, includesUpper) = (below, sign > 0, above, sign < 0)
     }
+  }
+
+  /// The cell for `.towardZero` or `.awayFromZero`, which round down or up
+  /// depending on the candidate's sign.
+  private static func directedBySign(
+    towardZero: Bool,
+    sign: Int,
+    previous: Dyadic,
+    candidate: Dyadic,
+    next: Dyadic
+  ) -> RoundingCell {
+    guard sign != 0 else {
+      return towardZero
+        ? RoundingCell(lower: previous, includesLower: false, upper: next, includesUpper: false)
+        : RoundingCell(lower: candidate, includesLower: true, upper: candidate, includesUpper: true)
+    }
+    return (sign > 0) == towardZero
+      ? RoundingCell(lower: candidate, includesLower: true, upper: next, includesUpper: false)
+      : RoundingCell(lower: previous, includesLower: false, upper: candidate, includesUpper: true)
   }
 
   internal func contains(_ interval: Interval) -> Bool {
