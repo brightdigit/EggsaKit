@@ -31,7 +31,7 @@ extension Rational {
   /// The constant as a fraction, if it reduces to one.
   internal init(exactly constant: some Constant) throws(ConversionError) {
     let value = constant.value
-    guard value.imaginary == 0 else {
+    guard value.isReal else {
       throw .notReal
     }
     guard let rational = value.rational else {

@@ -36,4 +36,10 @@
 internal protocol Atom: Constant, Hashable, Sendable, CustomStringConvertible {
   /// The atom's value within `tolerance`, as real and imaginary parts.
   func approximate(within tolerance: Double) -> (real: Double, imaginary: Double)
+
+  /// A box that contains the atom, each side at most 2⁻ᵇⁱᵗˢ wide when the
+  /// atom can manage it. Conversions narrow these until the rounding is
+  /// decided. `ConvergentSeries` gets a default; constants with known digits
+  /// override it.
+  func bounds(bits: Int) -> ComplexBox
 }

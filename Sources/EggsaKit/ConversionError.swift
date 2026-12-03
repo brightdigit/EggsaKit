@@ -38,4 +38,8 @@ internal enum ConversionError: Error, Equatable {
   case notRepresentable
   /// The value is too large in magnitude for this type.
   case outOfRange
+  /// The value sits too close to a rounding boundary to decide within about
+  /// 60 bits, like an unrecognized series that sums to exactly 2, rounded
+  /// down. It may be exactly on the boundary.
+  case precisionLimitReached
 }

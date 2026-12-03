@@ -27,37 +27,4 @@
 //  OTHER DEALINGS IN THE SOFTWARE.
 //
 
-extension Int: ConstantConvertible {
-  /// The constant as an integer, if it reduces to one.
-  internal init(exactly constant: some Constant) throws(ConversionError) {
-    let value = constant.value
-    guard value.imaginary == 0 else {
-      throw .notReal
-    }
-    guard let rational = value.rational else {
-      throw .irrational
-    }
-    guard rational.denominator == 1 else {
-      throw .notRepresentable
-    }
-    self = rational.numerator
-  }
-
-  /// Exact fractions round exactly; anything else rounds its approximation.
-  internal init(_ constant: some Constant, rounding rule: FloatingPointRoundingRule)
-    throws(ConversionError)
-  {
-    let value = constant.value
-    guard value.imaginary == 0 else {
-      throw .notReal
-    }
-    if let rational = value.rational {
-      self = rational.rounded(rule)
-      return
-    }
-    guard let rounded = Int(exactly: value.real.rounded(rule)) else {
-      throw .outOfRange
-    }
-    self = rounded
-  }
-}
+extension Int: ConstantConvertible {}
