@@ -38,15 +38,15 @@ internal struct BBPComponent: ConvergentSeries {
 
   internal init(_ offset: Int) { self.offset = offset }
 
+  private static func power(_ exponent: Int) -> Int {
+    (0..<exponent).reduce(1) { product, _ in product * 16 }
+  }
+
   internal func term(_ index: Int) -> Rational {
     Rational(1, Self.power(index) * (8 * index + offset))
   }
 
   internal func tail(after index: Int) -> Rational {
     Rational(1, 8 * (index + 1) * Self.power(index))
-  }
-
-  private static func power(_ exponent: Int) -> Int {
-    (0..<exponent).reduce(1) { product, _ in product * 16 }
   }
 }

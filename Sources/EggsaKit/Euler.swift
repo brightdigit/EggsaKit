@@ -33,15 +33,15 @@
 internal struct Euler: ConvergentSeries {
   internal var description: String { "e" }
 
+  private static func factorial(_ number: Int) -> Int {
+    (0..<number).reduce(1) { product, factor in product * (factor + 1) }
+  }
+
   internal func term(_ index: Int) -> Rational {
     Rational(1, Self.factorial(index))
   }
 
   internal func tail(after index: Int) -> Rational {
     Rational(2, Self.factorial(index + 1))
-  }
-
-  private static func factorial(_ number: Int) -> Int {
-    (0..<number).reduce(1) { product, factor in product * (factor + 1) }
   }
 }
