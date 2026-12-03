@@ -48,27 +48,34 @@ extension Dyadic {
     let (big, small) = lhs.exponent >= rhs.exponent ? (lhs, rhs) : (rhs, lhs)
     let gap = big.exponent - small.exponent
     guard gap <= 64 else {
-      // |small| < 2^(big.exponent − 3): under one unit of big's last place, so
-      // only the rounding direction can see it.
-      guard (small.mantissa > 0) == roundingUp else {
-        return big
-      }
-      return Dyadic(big.mantissa + (roundingUp ? 1 : -1), exponent: big.exponent)
+      return nudged(big, toward: small, roundingUp: roundingUp)
     }
-    let shiftedHigh: Int
-    let shiftedLow: UInt
-    switch gap {
-    case 0:
-      (shiftedHigh, shiftedLow) = (big.mantissa >> 63, UInt(bitPattern: big.mantissa))
-    case 64:
-      (shiftedHigh, shiftedLow) = (big.mantissa, 0)
-    default:
-      shiftedHigh = big.mantissa >> (64 - gap)
-      shiftedLow = UInt(bitPattern: big.mantissa) << gap
-    }
+    let (shiftedHigh, shiftedLow) = shifted(big.mantissa, by: gap)
     let (low, carry) = shiftedLow.addingReportingOverflow(UInt(bitPattern: small.mantissa))
     let high = shiftedHigh &+ (small.mantissa >> 63) &+ (carry ? 1 : 0)
     return Dyadic(signedHigh: high, low: low, exponent: small.exponent, roundingUp: roundingUp)
+  }
+
+  /// `big` adjusted for a `small` so far below it that it's under one unit of
+  /// `big`'s last place (|small| < 2^(big.exponent − 3)): only the rounding
+  /// direction can see it.
+  private static func nudged(_ big: Dyadic, toward small: Dyadic, roundingUp: Bool) -> Dyadic {
+    guard (small.mantissa > 0) == roundingUp else {
+      return big
+    }
+    return Dyadic(big.mantissa + (roundingUp ? 1 : -1), exponent: big.exponent)
+  }
+
+  /// `mantissa · 2^gap` as a signed 128-bit (high, low) pair, for 0 ≤ gap ≤ 64.
+  private static func shifted(_ mantissa: Int, by gap: Int) -> (high: Int, low: UInt) {
+    switch gap {
+    case 0:
+      (mantissa >> 63, UInt(bitPattern: mantissa))
+    case 64:
+      (mantissa, 0)
+    default:
+      (mantissa >> (64 - gap), UInt(bitPattern: mantissa) << gap)
+    }
   }
 
   /// `lhs · rhs`, rounded up or down.

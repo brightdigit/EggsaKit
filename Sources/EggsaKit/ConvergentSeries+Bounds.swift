@@ -35,7 +35,7 @@ extension ConvergentSeries {
     var sum = Interval.zero
     var index = 0
     while true {
-      sum = sum + Interval(term(index))
+      sum += Interval(term(index))
       let tail = tail(after: index)
       if tail <= target {
         let slack = Dyadic(tail, roundingUp: true)

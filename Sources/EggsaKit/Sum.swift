@@ -27,6 +27,9 @@
 //  OTHER DEALINGS IN THE SOFTWARE.
 //
 
-// swiftlint:disable:next identifier_name
 /// Adds each line of `body`.
-internal func Sum(@SumBuilder _ body: () -> Value) -> Value { body() }
+internal func Sum(  // swiftlint:disable:this identifier_name
+  @SumBuilder _ body: () -> Value
+) -> Value {
+  body()
+}

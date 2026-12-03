@@ -31,7 +31,7 @@
 ///
 /// Every `Pi` is the same value and the same atom, whichever series it was
 /// made with: `Pi(.bbp) == Pi()`. The series only decides how π is computed.
-internal struct Pi: ConvergentSeries {
+internal struct Pi: ConvergentSeries {  // swiftlint:disable:this type_name
   internal let series: Series
 
   internal var description: String { "π" }

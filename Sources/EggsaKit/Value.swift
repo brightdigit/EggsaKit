@@ -33,8 +33,11 @@
 /// Every value has exactly one representation, the way `Rational(2, 4)` is
 /// `1/2`, so `==` and hashing compare the terms directly.
 internal struct Value: Constant, Hashable, Sendable, ExpressibleByIntegerLiteral {
+  // swiftlint:disable:next identifier_name
   internal static var pi: Value { Pi().value }
+  // swiftlint:disable:next identifier_name
   internal static var i: Value { ImaginaryUnit().value }
+  // swiftlint:disable:next identifier_name
   internal static var e: Value { Euler().value }
 
   /// Never holds a zero coefficient; an empty dictionary is 0.
